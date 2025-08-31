@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZXing QR Scanner</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+        .container {
+            max-width: 500px;
+            margin: 20px auto;
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        video {
+            width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            background: #000;
+        }
+        select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+        #result {
+            font-size: 18px;
+            font-weight: bold;
+            color: green;
+            margin-top: 15px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ZXing QR Scanner</h2>
+    <video id="video" playsinline></video>
+    <select id="cameraSelect"></select>
+    <button id="startBtn">Start Scanning</button>
+    <button id="stopBtn">Stop Scanning</button>
+    <div id="result">Result: None</div>
+</div>
+
+<script src="https://unpkg.com/@zxing/library@latest"></script>
+<script>
+    const codeReader = new ZXing.BrowserQRCodeReader();
+    let selectedDeviceId = null;
+    let scanning = false;
+
+    const videoElement = document.getElementById('video');
+    const cameraSelect = document.getElementById('cameraSelect');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const resultDiv = document.getElementById('result');
+
+    // Get available cameras and populate dropdown
+    codeReader.getVideoInputDevices().then((devices) => {
+
+        if (devices.length === 0) {
+            alert("No camera found on this device.");
+            return;
+        }
+
+        devices.forEach((device, index) => {
+            const option = document.createElement('option');
+            option.value = device.deviceId;
+            option.text = device.label || `Camera ${index + 1}`;
+            cameraSelect.appendChild(option);
+        });
+
+        // Select back camera by default if available
+        selectedDeviceId = devices.length > 1 ? devices[1].deviceId : devices[0].deviceId;
+        cameraSelect.value = selectedDeviceId;
+
+    }).catch((err) => {
+        console.error(err);
+        alert("Error accessing cameras: " + err);
+    });
+
+    // Handle camera selection change
+    cameraSelect.addEventListener('change', (event) => {
+        selectedDeviceId = event.target.value;
+    });
+
+    // Start scanning
+    startBtn.addEventListener('click', () => {
+        if (scanning) return;
+        scanning = true;
+        resultDiv.textContent = "Result: Scanning...";
+        const deviceId = cameraSelect.value; // always take from dropdown
+        console.log(deviceId);
+        codeReader.decodeFromVideoDevice(deviceId, videoElement, (result, err) => {
+            if (result) {
+                resultDiv.textContent = "Result: " + result.text;
+            }
+            if (err && !(err instanceof ZXing.NotFoundException)) {
+                console.error(err);
+            }
+        });
+    });
+
+    // Stop scanning
+    stopBtn.addEventListener('click', () => {
+        if (!scanning) return;
+        scanning = false;
+        codeReader.reset();
+        resultDiv.textContent = "Result: Stopped";
+    });
+</script>
+
+</body>
+</html>
